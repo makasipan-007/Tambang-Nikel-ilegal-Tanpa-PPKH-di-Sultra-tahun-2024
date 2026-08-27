@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sulawesi Tenggara Dalam Cengkraman Nikel Ilegal — Peta Indikasi Tambang Nikel Dalam Kawasan Hutan & Smelter</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+  :root {
+    --paper: #ECE4D2;
+    --paper-dark: #E1D6BC;
+    --ink: #1E2B22;
+    --forest: #1D3B2A;
+    --forest-light: #3C5C46;
+    --laterite: #B5451B;
+    --laterite-light: #D97A4C;
+    --laterite-dark: #7C2E10;
+    --line: #C9BC9C;
+    --smelter-gold: #D4AF37;
+  }
+  * { box-sizing: border-box; }
+  html, body { 
+    margin: 0; 
+    padding: 0; 
+    background: var(--paper); 
+    color: var(--ink); 
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Header / Masthead */
+  .masthead {
+    background: linear-gradient(180deg, var(--forest) 0%, #17301F 100%);
+    color: var(--paper);
+    padding: 24px 20px 20px;
+    border-bottom: 5px solid var(--laterite);
+    position: relative;
+    overflow: hidden;
+  }
+  .masthead::after {
+    content: "";
+    position: absolute; right: -60px; top: -60px; width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(181,69,27,0.35) 0%, rgba(181,69,27,0) 70%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--laterite-light);
+    margin: 0 0 6px 0;
+  }
+  h1 {
+    margin: 0 0 8px 0;
+    font-size: clamp(20px, 4.5vw, 34px);
+    font-weight: 700;
+    line-height: 1.2;
+    max-width: 900px;
+  }
+  .sub {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    color: #CFE0D3;
+    max-width: 800px;
+    font-family: Georgia, serif;
+    line-height: 1.5;
+  }
+  .map-instruction {
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    color: var(--smelter-gold);
+    letter-spacing: 0.03em;
+  }
+
+  /* Ringkasan Angka / Ledger */
+  .ledger {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    background: var(--paper-dark);
+    border-bottom: 1px solid var(--line);
+  }
+  .ledger-item {
+    padding: 12px 16px;
+    border-right: 1px dashed var(--line);
+    border-bottom: 1px dashed var(--line);
+  }
+  .ledger-num {
+    font-family: 'Courier New', monospace;
+    font-size: clamp(18px, 3.5vw, 24px);
+    font-weight: 700;
+    color: var(--laterite-dark);
+    line-height: 1.1;
+  }
+  .ledger-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--forest-light);
+    margin-top: 4px;
+    font-family: Georgia, serif;
+  }
+
+  /* Area Peta */
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 75vh;
+    min-height: 520px;
+    max-height: 900px;
+  }
+  #map {
+    width: 100%;
+    height: 100%;
+    background: #111;
+  }
+
+  /* Kustom Tooltip Saat Hover */
+  .custom-tooltip {
+    background: var(--paper) !important;
+    border: 1px solid var(--line) !important;
+    color: var(--forest) !important;
+    font-family: Georgia, serif;
+    font-size: 11px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    padding: 6px 10px !important;
+    border-radius: 3px;
+  }
+  .custom-tooltip .tip-title {
+    font-weight: bold;
+    font-size: 12px;
+    color: var(--laterite-dark);
+    margin-bottom: 2px;
+  }
+  .custom-tooltip .tip-action {
+    font-family: 'Courier New', monospace;
+    font-size: 9.5px;
+    color: var(--forest-light);
+    font-style: italic;
+  }
+
+  /* Legenda Peta */
+  .legend-box {
+    position: absolute;
+    bottom: 20px;
+    left: 12px;
+    z-index: 500;
+    background: rgba(236, 228, 210, 0.96);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--laterite);
+    padding: 10px 12px;
+    font-size: 11.5px;
+    max-width: 240px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    border-radius: 2px;
+  }
+  .legend-title {
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 10.5px;
+    color: var(--forest);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.5); }
+  .legend-sq { width: 11px; height: 11px; flex: none; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.5); background: #D4AF37; }
+  .legend-note { margin-top: 6px; font-size: 10px; color: var(--forest-light); line-height: 1.3; font-style: italic; }
+
+  /* Footer Note - Disusun Rapi Bertingkat */
+  .footer-note {
+    padding: 16px 20px 24px;
+    font-size: 12px;
+    color: var(--forest-light);
+    line-height: 1.6;
+    background: var(--paper-dark);
+    border-top: 1px solid var(--line);
+  }
+  .footer-top {
+    margin-bottom: 8px;
+  }
+  .footer-bottom {
+    font-style: italic;
+    color: var(--laterite-dark);
+    font-weight: bold;
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+  .footer-note b { color: var(--ink); }
+  .footer-note a { color: var(--laterite-dark); font-weight: bold; text-decoration: underline; }
+  .footer-note a:hover { color: var(--laterite); }
+
+  /* Custom Popup Full Data */
+  .leaflet-popup-content-wrapper {
+    background: var(--paper);
+    border-radius: 3px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    padding: 2px;
+    border: 1px solid var(--line);
+  }
+  .leaflet-popup-content {
+    margin: 8px 10px;
+    width: 250px !important;
+  }
+  .leaflet-popup-tip { background: var(--paper); }
+  
+  .case-file { font-family: Georgia, serif; width: 100%; }
+  .case-header {
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 10px;
+    color: var(--laterite-dark);
+    border-bottom: 2px solid var(--laterite);
+    padding-bottom: 3px;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+  .case-header.smelter-header {
+    color: #7A5B00;
+    border-bottom-color: #D4AF37;
+  }
+  .case-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--forest);
+    margin: 0 0 6px 0;
+    line-height: 1.25;
+  }
+  .case-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 11px;
+  }
+  .case-row .k { color: var(--forest-light); }
+  .case-row .v { font-family: 'Courier New', monospace; font-weight: 700; color: var(--ink); text-align: right; }
+  .case-row .v.flag { color: var(--laterite-dark); }
+  
+  .case-section {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 2px solid var(--forest);
+  }
+  .case-section-title {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--forest);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .forest-sub { font-size: 10.5px; padding: 2px 0; display: flex; justify-content: space-between; color: var(--ink); }
+  .forest-sub .fv { font-family: 'Courier New', monospace; font-weight: 600; }
+
+  .sat-links {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
+  }
+  .sat-btn {
+    display: block;
+    padding: 5px 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 9.5px;
+    font-weight: bold;
+    text-decoration: none;
+    color: #fff;
+    background: var(--forest);
+    border-radius: 2px;
+    text-align: center;
+    transition: background 0.2s ease;
+  }
+  .sat-btn:hover { background: var(--laterite); }
+
+  .smelter-icon {
+    background: #D4AF37;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 6px rgba(0,0,0,0.6);
+    border-radius: 3px;
+  }
+
+  .leaflet-control-layers {
+    background: var(--paper) !important;
+    border: 1px solid var(--line) !important;
+    color: var(--ink) !important;
+    font-family: Georgia, serif;
+    font-size: 11px;
+  }
+
+  @media (max-width: 600px) {
+    .masthead { padding: 18px 16px 14px; }
+    .stage { height: 60vh; min-height: 400px; }
+    .leaflet-popup-content { width: 210px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <p class="eyebrow">Investigasi Mongabay Indonesia &mdash; Kehutanan dan Pertambangan</p>
+  <h1>Sulawesi Tenggara Dalam Cengkraman Nikel Ilegal</h1>
+  <p class="sub">Peta ini merangkum indikasi aktivitas pertambangan nikel yang beroperasi tanpa/di luar PPKH di Sulawesi Tenggara serta sebaran Kawasan Industri &amp; Smelter Nikel Utama di wilayah Sulawesi.</p>
+  <div class="map-instruction">Gunakan kursor untuk mengatur arah peta dan klik lingkaran untuk melihat detail</div>
+</div>
+
+<div class="ledger" id="ledger">
+  <div class="ledger-item"><div class="ledger-num" data-target="219" data-decimals="0">0</div><div class="ledger-label">Total IUP Tambang Nikel</div></div>
+  <div class="ledger-item"><div class="ledger-num" data-target="53445.01" data-decimals="2">0,00</div><div class="ledger-label">Ha Total Bukaan Tambang Nikel</div></div>
+  <div class="ledger-item"><div class="ledger-num" data-target="163" data-decimals="0">0</div><div class="ledger-label">IUP Tanpa/Diluar PPKH</div></div>
+  <div class="ledger-item"><div class="ledger-num" data-target="2910.57" data-decimals="2">0,00</div><div class="ledger-label">Ha Ditambang Tanpa/Diluar PPKH</div></div>
+  <div class="ledger-item"><div class="ledger-num" data-target="29813.44" data-decimals="2">0,00</div><div class="ledger-label">Ha Bukaan Tambang Nikel di Kawasan Hutan</div></div>
+</div>
+
+<div class="stage">
+  <div id="map"></div>
+  <div class="legend-box">
+    <div class="legend-title">Skala &amp; Simbol Peta</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#8C9A87;"></span> Tanpa temuan indikasi</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#D9A05B;"></span> Proporsi rendah di luar PPKH</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#D97A4C;"></span> Proporsi sedang di luar PPKH</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#7C2E10;"></span> Proporsi tinggi di luar PPKH</div>
+    <div class="legend-row"><span class="legend-sq"></span> Smelter &amp; Kawasan Industri</div>
+    <div class="legend-note">Ukuran lingkaran tambang berbanding lurus dengan luas bukaan.</div>
+  </div>
+</div>
+
+<div class="footer-note">
+  <div class="footer-top">
+    <b>Catatan metodologi:</b> Titik tambang merepresentasikan posisi indikatif kabupaten/kota. Titik persegi emas menandakan lokasi koordinat Kawasan Industri &amp; Smelter Pengolahan Nikel (HPAL/RKEF). Silakan overlay <a href="https://geoportal.planologi.kehutanan.go.id/portal/apps/experiencebuilder/experience/?id=46d3d0cc19504604ade2064c7341d2c2" target="_blank" rel="noopener">peta kawasan hutan</a> dan <a href="https://geoportal.esdm.go.id/minerba/" target="_blank" rel="noopener">peta IUP</a> untuk analisis mendalam.
+  </div>
+  <div class="footer-bottom">
+    Diolah berdasarkan data Auriga Nusantara (2024).
+  </div>
+</div>
+
+<script>
+// Animasi Angka Menghitung Naik dari 0
+function animateCounters() {
+  const counters = document.querySelectorAll('.ledger-num');
+  const duration = 1600;
+  
+  counters.forEach(counter => {
+    const target = parseFloat(counter.getAttribute('data-target'));
+    const decimals = parseInt(counter.getAttribute('data-decimals')) || 0;
+    let startTime = null;
+
+    function updateCount(currentTime) {
+      if (!startTime) startTime = currentTime;
+      const progress = Math.min((currentTime - startTime) / duration, 1);
+      
+      const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const currentVal = easeProgress * target;
+
+      counter.innerText = currentVal.toLocaleString('id-ID', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+
+      if (progress < 1) {
+        requestAnimationFrame(updateCount);
+      }
+    }
+
+    requestAnimationFrame(updateCount);
+  });
+}
+
+window.addEventListener('DOMContentLoaded', animateCounters);
+
+const dataTambang = [
+  {
+    nama: "Pulau Kabaena (Bombana & Buton Tengah)",
+    lat: -5.257417, lng: 121.940250,
+    iup_total: 17, luas_total: 7305.79,
+    iup_ilegal: 8, luas_ilegal: 497.24,
+    hutan: { HL: 5.08, HP: 656.63, HPK: 0, HPT: 2793.87 },
+    timelapse_url: "https://earth.google.com/web/search/kabaena/@-5.25351048,121.92838805,274.72958354a,86133.68501505d,35y,359.99999938h,0t,0r/data=Cj4iJgokCZE4tEAgrw_AEfv-NnbH-xHAGacN1PHgkV5AISmS5ILtVF5AKhAIARIKMTk5MC0xMi0zMRgBQgIIAToDCgEwQgIIAEoNCP___________wEQAA?authuser=0"
+  },
+  {
+    nama: "Kabupaten Buton",
+    lat: -5.269194, lng: 122.798611,
+    iup_total: 1, luas_total: 82.04,
+    iup_ilegal: 0, luas_ilegal: 0,
+    hutan: { HL: 0, HP: 70.44, HPK: 11.60, HPT: 82.04 },
+    timelapse_url: "https://earth.google.com/web/@-5.18744538,122.87590406,350.00213264a,94855.09598868d,35y,0h,0t,0r/data=ChYqEAgBEgoxOTkwLTEyLTMxGAFCAggBOgMKATBCAggASg0I____________ARAA?authuser=0"
+  },
+  {
+    nama: "Kabupaten Kolaka",
+    lat: -4.238306, lng: 121.617167,
+    iup_total: 17, luas_total: 5215.85,
+    iup_ilegal: 12, luas_ilegal: 371.81,
+    hutan: { HL: 0, HP: 362.88, HPK: 1008.29, HPT: 3145.56 },
+    timelapse_url: "https://earth.google.com/web/search/kolaka/@-4.22825827,121.80322753,291.9626449a,93822.38226299d,35y,0h,0t,0r/data=Cj4iJgokCQH-IFbJng7AEc9S7n9PshLAGZvqdYFnyl5AIck21a7-aV5AKhAIARIKMTk5MC0xMi0zMRgBQgIIAToDCgEwQgIIAEoNCP___________wEQAA?authuser=0"
+  },
+  {
+    nama: "Kabupaten Kolaka Timur",
+    lat: -4.108, lng: 121.852,
+    iup_total: 2, luas_total: 16.35,
+    iup_ilegal: 2, luas_ilegal: 0.04,
+    hutan: { HL: 0, HP: 0, HPK: 0, HPT: 16.35 },
+    timelapse_url: "https://earth.google.com/web/search/kolaka+timur/@-3.91401768,121.57929989,1388.80021091a,207077.61144586d,35y,360h,0t,0r/data=Cj4iJgokCUWf7ANLMAjAETo1BM9MwRHAGZuP1WOn1l5AIVDZoomKNV5AKhAIARIKMTk5MC0xMi0zMRgBQgIIAToDCgEwQgIIAEoNCP___________wEQAA?authuser=0"
+  },
+  {
+    nama: "Kabupaten Kolaka Utara",
+    lat: -3.568806, lng: 120.960556,
+    iup_total: 16, luas_total: 3614.45,
+    iup_ilegal: 11, luas_ilegal: 252.06,
+    hutan: { HL: 0, HP: 0, HPK: 228.71, HPT: 425.90 },
+    timelapse_url: "https://earth.google.com/web/search/kolaka+utara/@-3.32154398,121.30838525,1633.33737902a,159234.75053832d,35y,0h,0t,0r/data=Cj4iJgokCTyEseyc8f-_EfBx4sqI8BTAGaoKPt_mFl9AIU-5EsazpV1AKhAIARIKMTk5MC0xMi0zMRgBQgIIAToDCgEwQgIIAEoNCP___________wEQAA?authuser=0"
+  },
+  {
+    nama: "Kabupaten Konawe",
+    lat: -3.918861, lng: 122.258278,
+    iup_total: 13, luas_total: 2252.55,
+    iup_ilegal: 11, luas_ilegal: 131.10,
+    hutan: { HL: 0, HP: 1460.1, HPK: 4.8, HPT: 0 },
+    timelapse_url: "https://earth.google.com/web/@-3.73207161,122.09527367,289.27938707a,247234.97324333d,35y,-0h,0t,0r/data=ChYqEAgBEgoxOTkwLTEyLTMxGAFCAggBOgMKATBCAggASg0I____________ARAA?authuser=0"
+  },
+  {
+    nama: "Pulau Wawonii (Konawe Kepulauan)",
+    lat: -4.221111, lng: 123.120028,
+    iup_total: 4, luas_total: 132.92,
+    iup_ilegal: 2, luas_ilegal: 0.84,
+    hutan: { HL: 0, HP: 0, HPK: 0.21, HPT: 132.70 },
+    timelapse_url: "https://earth.google.com/web/@-4.221111,123.120028,500a,1000d,35y,0h,0t,0r"
+  },
+  {
+    nama: "Kabupaten Konawe Selatan",
+    lat: -4.333, lng: 122.250,
+    iup_total: 49, luas_total: 7258.60,
+    iup_ilegal: 30, luas_ilegal: 108.96,
+    hutan: { HL: 93.90, HP: 942.22, HPK: 0, HPT: 98.02 },
+    timelapse_url: "https://earth.google.com/web/search/konawe+selatan/@-4.2511887,122.40936322,198.86651274a,148376.37831276d,35y,0h,0t,0r/data=Cj4iJgokCUWf7ANLMAjAETo1BM9MwRHAGZuP1WOn1l5AIVDZoomKNV5AKhAIARIKMTk5MC0xMi0zMRgBQgIIAToDCgEwQgIIAEoNCP___________wEQAA?authuser=0"
+  },
+  {
+    nama: "Kabupaten Konawe Utara",
+    lat: -3.476556, lng: 122.253944,
+    iup_total: 99, luas_total: 27566.46,
+    iup_ilegal: 87, luas_ilegal: 1548.52,
+    hutan: { HL: 387.96, HP: 10259.28, HPK: 63.43, HPT: 7656.12 },
+    warna_custom: "#7C2E10",
+    timelapse_url: "https://earth.google.com/web/search/konawe+utara/@-3.476556,122.253944,500a,150000d,35y,0h,0t,0r"
+  }
+];
+
+const dataSmelter = [
+  {
+    nama: "Kawasan Industri Morosi (PT VDNI & PT OSS)",
+    lokasi: "Morosi, Konawe, Sulawesi Tenggara",
+    lat: -3.856111, lng: 122.441944,
+    teknologi: "RKEF (FeNi / NPI)",
+    pengelola: "Virtue Dragon / Obsidian Stainless",
+    status: "Beroperasi (Kawasan Industri Strategis)",
+    timelapse_url: "https://earth.google.com/web/@-3.856111,122.441944,20a,15000d,35y,0h,0t,0r"
+  },
+  {
+    nama: "Kawasan Industri Indonesia Morowali Industrial Park (IMIP)",
+    lokasi: "Bahodopi, Morowali, Sulawesi Tengah",
+    lat: -2.828611, lng: 122.158056,
+    teknologi: "RKEF & HPAL (NPI, EV Battery)",
+    pengelola: "PT IMIP (Tsingshan Group)",
+    status: "Beroperasi (Kawasan Terbesar)",
+    timelapse_url: "https://earth.google.com/web/@-2.828611,122.158056,20a,25000d,35y,0h,0t,0r"
+  },
+  {
+    nama: "Smelter Pomalaa (PT Aneka Tambang Tbk)",
+    lokasi: "Pomalaa, Kolaka, Sulawesi Tenggara",
+    lat: -4.172500, lng: 121.605278,
+    teknologi: "RKEF (Feronikel / FeNi)",
+    pengelola: "PT Antam Tbk & IPIP",
+    status: "Beroperasi & Pengembangan HPAL",
+    timelapse_url: "https://earth.google.com/web/@-4.172500,121.605278,20a,15000d,35y,0h,0t,0r"
+  },
+  {
+    nama: "Smelter & Kawasan Industri Lapao-Lapao (PT Ceria)",
+    lokasi: "Wolo, Kolaka, Sulawesi Tenggara",
+    lat: -3.958333, lng: 121.433889,
+    teknologi: "RKEF & HPAL Proyek Strategis Nasional",
+    pengelola: "PT Ceria Nugraha Indotama",
+    status: "Tahap Operasi & Konstruksi Lanjutan",
+    timelapse_url: "https://earth.google.com/web/@-3.958333,121.433889,20a,15000d,35y,0h,0t,0r"
+  },
+  {
+    nama: "Kompleks Tambang & Pengolahan Sorowako (PT Vale)",
+    lokasi: "Sorowako, Luwu Timur, Sulsel",
+    lat: -2.528056, lng: 121.353333,
+    teknologi: "Pyrometallurgy (Nikel Matte)",
+    pengelola: "PT Vale Indonesia Tbk",
+    status: "Beroperasi",
+    timelapse_url: "https://earth.google.com/web/@-2.528056,121.353333,20a,20000d,35y,0h,0t,0r"
+  },
+  {
+    nama: "Bantaeng Industrial Park (PT Huadi Nickel-Alloy)",
+    lokasi: "Pajukukang, Bantaeng, Sulsel",
+    lat: -5.586667, lng: 119.991667,
+    teknologi: "RKEF (Feronikel)",
+    pengelola: "PT Huadi Nickel-Alloy Indonesia",
+    status: "Beroperasi",
+    timelapse_url: "https://earth.google.com/web/@-5.586667,119.991667,20a,15000d,35y,0h,0t,0r"
+  }
+];
+
+function fmt(n) { return n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function hutanTotal(h) { return h.HL + h.HP + h.HPK + h.HPT; }
+function colorForPct(pct) { return pct <= 0 ? '#8C9A87' : pct < 5 ? '#D9A05B' : pct < 15 ? '#D97A4C' : '#7C2E10'; }
+function radiusForArea(area) { return Math.max(6, Math.sqrt(area) * 0.22); }
+
+const map = L.map('map', {
+  scrollWheelZoom: true,
+  tap: true,
+  minZoom: 6,
+  maxZoom: 18,
+  zoomControl: false,
+  preferCanvas: true
+}).setView([-3.9, 121.8], 7.0);
+
+L.control.zoom({ position: 'topleft' }).addTo(map);
+
+const esriImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '&copy; Esri World Imagery', maxZoom: 18 }).addTo(map);
+const cartoLabels = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', { attribution: '&copy; CARTO Labels', maxZoom: 19 }).addTo(map);
+
+const layerTambang = L.layerGroup().addTo(map);
+const layerSmelter = L.layerGroup().addTo(map);
+
+function buatHtmlTambang(d) {
+  const hTotal = hutanTotal(d.hutan);
+
+  function forestRow(label, val) {
+    if (val <= 0) return '';
+    return '<div class="forest-sub"><span>' + label + '</span><span class="fv">' + fmt(val) + ' ha</span></div>';
+  }
+
+  return '<div class="case-file">' +
+    '<div class="case-header">Profil Tambang Wilayah</div>' +
+    '<div class="case-title">' + d.nama + '</div>' +
+    '<div class="case-row"><span class="k">Jumlah IUP Nikel</span><span class="v">' + d.iup_total + '</span></div>' +
+    '<div class="case-row"><span class="k">Luas Bukaan</span><span class="v">' + fmt(d.luas_total) + ' ha</span></div>' +
+    '<div class="case-row"><span class="k">IUP Tanpa/Di Luar PPKH</span><span class="v flag">' + d.iup_ilegal + '</span></div>' +
+    '<div class="case-row"><span class="k">Luas Tanpa/Di Luar PPKH</span><span class="v flag">' + fmt(d.luas_ilegal) + ' ha</span></div>' +
+    '<div class="case-section">' +
+      '<div class="case-section-title">Bukaan Dalam Kawasan Hutan</div>' +
+      (hTotal > 0 ? (
+        forestRow('Hutan Lindung (HL)', d.hutan.HL) +
+        forestRow('Hutan Produksi (HP)', d.hutan.HP) +
+        forestRow('HP Konversi (HPK)', d.hutan.HPK) +
+        forestRow('HP Terbatas (HPT)', d.hutan.HPT) +
+        '<div class="forest-sub" style="border-top:1px dashed var(--line); margin-top:4px; padding-top:4px; font-weight:700;"><span>Total Hutan</span><span class="fv">' + fmt(hTotal) + ' ha</span></div>'
+      ) : '<div class="forest-sub"><span>Tidak ada catatan kawasan hutan</span></div>') +
+    '</div>' +
+    '<div class="sat-links">' +
+      '<a href="' + d.timelapse_url + '" target="_blank" rel="noopener" class="sat-btn">🌍 Buka Linimasa Satelit (1990 - Sekarang)</a>' +
+    '</div>' +
+  '</div>';
+}
+
+function buatHtmlSmelter(s) {
+  return '<div class="case-file">' +
+    '<div class="case-header smelter-header">Kawasan Industri / Smelter</div>' +
+    '<div class="case-title" style="color:#7A5B00;">' + s.nama + '</div>' +
+    '<div class="case-row"><span class="k">Lokasi</span><span class="v" style="font-size:10px;">' + s.lokasi + '</span></div>' +
+    '<div class="case-row"><span class="k">Teknologi</span><span class="v">' + s.teknologi + '</span></div>' +
+    '<div class="case-row"><span class="k">Pengelola</span><span class="v" style="font-size:10px;">' + s.pengelola + '</span></div>' +
+    '<div class="case-row"><span class="k">Status</span><span class="v" style="color:#D4AF37;">' + s.status + '</span></div>' +
+    '<div class="sat-links" style="margin-top:8px;">' +
+      '<a href="' + s.timelapse_url + '" target="_blank" rel="noopener" class="sat-btn" style="background:#7A5B00;">🏭 Buka Citra Satelit Smelter</a>' +
+    '</div>' +
+  '</div>';
+}
+
+dataTambang.forEach(function(d) {
+  const pct = d.luas_total > 0 ? (d.luas_ilegal / d.luas_total * 100) : 0;
+  const color = d.warna_custom ? d.warna_custom : colorForPct(pct);
+  const radius = radiusForArea(d.luas_total);
+
+  const marker = L.circleMarker([d.lat, d.lng], {
+    radius: radius,
+    fillColor: color,
+    color: '#FFFFFF',
+    weight: 2,
+    opacity: 1.0,
+    fillOpacity: 0.85
+  }).addTo(layerTambang);
+
+  const tooltipContent = '<div class="tip-title">' + d.nama + '</div>' +
+                         '<div class="tip-action">Klik untuk melihat detail</div>';
+  marker.bindTooltip(tooltipContent, { direction: 'top', className: 'custom-tooltip', opacity: 0.95 });
+  marker.bindPopup(buatHtmlTambang(d), { maxWidth: 290, autoPanPadding: [20, 20] });
+});
+
+dataSmelter.forEach(function(s) {
+  const smelterIcon = L.divIcon({ className: 'smelter-icon', iconSize: [14, 14], iconAnchor: [7, 7] });
+  const marker = L.marker([s.lat, s.lng], { icon: smelterIcon }).addTo(layerSmelter);
+
+  const tooltipContent = '<div class="tip-title" style="color:#7A5B00;">' + s.nama + '</div>' +
+                         '<div class="tip-action">Klik untuk melihat detail smelter</div>';
+  marker.bindTooltip(tooltipContent, { direction: 'top', className: 'custom-tooltip', opacity: 0.95 });
+  marker.bindPopup(buatHtmlSmelter(s), { maxWidth: 290, autoPanPadding: [20, 20] });
+});
+
+const baseMaps = {
+  "Esri Satellite": esriImagery
+};
+const overlayMaps = {
+  "Indikasi Tambang Nikel": layerTambang,
+  "Smelter & Industri Nikel": layerSmelter,
+  "Label Kota/Jalan": cartoLabels
+};
+L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
+</script>
+
+</body>
+</html>
