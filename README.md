@@ -1,0 +1,1 @@
+# Tambang-Nikel-ilegal-Tanpa-PPKH-di-Sultra-tahun-2024
